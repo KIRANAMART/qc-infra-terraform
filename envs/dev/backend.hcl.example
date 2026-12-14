@@ -1,0 +1,9 @@
+# Copy to backend.hcl (git-ignored) and fill in. Used by: terraform init -backend-config=backend.hcl
+bucket           = "kiranamart-tfstate"
+namespace        = "<object storage namespace>" # OCI console > Tenancy details > Object storage namespace
+region           = "ap-mumbai-1"
+auth             = "APIKey"
+tenancy_ocid     = "ocid1.tenancy.oc1..xxxx"
+user_ocid        = "ocid1.user.oc1..xxxx"
+fingerprint      = "aa:bb:cc:..."
+private_key_path = "~/.oci/terraform-ci.pem"

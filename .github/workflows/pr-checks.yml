@@ -1,5 +1,5 @@
 # PR checks for this repo. Governance rules live in KIRANAMART/qc-ci-templates.
-# Lint, type-check, tests and build jobs are added to this file when the app code lands (ticket CI-1).
+# KAN-32: Terraform fmt/validate/tflint, Checkov (fails on any finding) and the dev plan as a PR comment.
 name: pr-checks
 
 on:
@@ -28,3 +28,130 @@ jobs:
       contents: read
       actions: read
       security-events: write
+
+  # KAN-32: format, validate and lint every Terraform folder. Needs no cloud credentials.
+  terraform:
+    name: Terraform (fmt, validate, tflint)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.66.0
+      - name: terraform fmt
+        run: terraform fmt -recursive -check -diff
+      - name: terraform validate
+        run: |
+          for dir in modules/*/ envs/*/; do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+      - name: tflint
+        run: |
+          tflint --init --config "$PWD/.tflint.hcl"
+          tflint --recursive --config "$PWD/.tflint.hcl" --format compact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # KAN-32: Checkov policy scan. Any failed check fails the PR (skip only with a reviewed #checkov:skip comment).
+  checkov:
+    name: Checkov
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: checkov
+        run: |
+          pip install --quiet checkov==3.4.15
+          checkov --config-file .checkov.yaml
+
+  # KAN-32: terraform plan for envs/dev, posted as one PR comment (updated on every push).
+  # Runs only after the OCI/Cloudflare accounts and secrets exist (repo variable TF_PLAN_ENABLED=true)
+  # and never for fork PRs (they get no secrets).
+  plan:
+    name: Plan (dev)
+    if: vars.TF_PLAN_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [terraform, checkov]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: terraform-dev-plan-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_STATE_NAMESPACE: ${{ vars.TF_STATE_NAMESPACE }}
+      TF_VAR_region: ${{ vars.OCI_REGION }}
+      TF_VAR_tenancy_ocid: ${{ secrets.OCI_TENANCY_OCID }}
+      TF_VAR_user_ocid: ${{ secrets.OCI_USER_OCID }}
+      TF_VAR_fingerprint: ${{ secrets.OCI_FINGERPRINT }}
+      TF_VAR_private_key: ${{ secrets.OCI_PRIVATE_KEY }}
+      TF_VAR_compartment_ocid: ${{ secrets.OCI_COMPARTMENT_OCID }}
+      TF_VAR_admin_cidrs: ${{ secrets.OCI_ADMIN_CIDRS }}
+      TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_dns_records: ${{ vars.DNS_RECORDS_DEV || '{}' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/terraform-init
+        with:
+          working-directory: envs/dev
+          private-key: ${{ secrets.OCI_PRIVATE_KEY }}
+      - name: terraform plan
+        id: plan
+        working-directory: envs/dev
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=2m -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          cat plan.log
+          # The repo is public: the comment lists only resource actions and the summary line, never
+          # attribute values (OCIDs, IPs). The full plan is in the job log, where secrets are masked.
+          if [ "$code" = "1" ]; then
+            grep -E '^(Error|│ Error)' plan.log > plan.txt || echo "Plan failed, see the job log." > plan.txt
+          else
+            terraform show -no-color tfplan | grep -E '^\s*# |^Plan:|^No changes|^Changes to Outputs' > plan.txt || true
+          fi
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+      - name: Post plan as PR comment
+        uses: actions/github-script@v9
+        env:
+          EXIT_CODE: ${{ steps.plan.outputs.exitcode }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- terraform-plan:envs/dev -->';
+            const code = process.env.EXIT_CODE;
+            const status = code === '0' ? 'No changes' : code === '2' ? 'Changes to apply' : 'Plan FAILED';
+            let plan = fs.readFileSync('envs/dev/plan.txt', 'utf8');
+            if (plan.length > 60000) plan = '...(cut, full plan in the job log)\n' + plan.slice(-60000);
+            const body = [
+              marker,
+              `### Terraform plan: envs/dev (${status})`,
+              `Commit ${context.payload.pull_request.head.sha.slice(0, 7)}. Apply runs after merge and needs approval (environment "dev").`,
+              '<details open><summary>Resource changes</summary>', '', '```hcl', plan, '```', '</details>',
+              `Full plan: [job log](${process.env.GITHUB_SERVER_URL}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}).`,
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const old = comments.find(c => c.user.type === 'Bot' && c.body.startsWith(marker));
+            if (old) await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      - name: Fail if plan failed
+        if: steps.plan.outputs.exitcode == '1'
+        run: exit 1

@@ -1,6 +1,6 @@
 # qc-infra-terraform
 
-AWS infrastructure as code (Terraform), ap-south-1 primary.
+Infrastructure as code (Terraform): Oracle Cloud Always Free + Cloudflare for Build Phase 1, AWS later. Layout: `modules/` (reusable), `envs/dev` (root). Setup: [docs/setup.md](docs/setup.md).
 
 Part of the **KiranaMart** quick commerce platform. Work is tracked in Jira project **KAN**.
 

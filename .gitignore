@@ -1,3 +1,21 @@
 .env
 .env.*
 !.env.example
+
+# Terraform (KAN-32)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+*.tfvars
+!*.tfvars.example
+backend.hcl
+*.pem
+.terraformrc
+terraform.rc
+
+# Lock files only for root modules (envs/*), not reusable modules.
+modules/**/.terraform.lock.hcl

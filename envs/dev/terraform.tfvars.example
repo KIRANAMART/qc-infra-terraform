@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (git-ignored) for local plans. CI passes the same values as TF_VAR_*.
+compartment_ocid = "ocid1.compartment.oc1..xxxx"
+admin_cidrs      = ["203.0.113.10/32"] # your public IP: curl -4 ifconfig.me
+
+# After the domain is on Cloudflare:
+# cloudflare_zone_id = "xxxx"
+# dns_records = {
+#   admin = { name = "admin.dev", type = "A", content = "<k3s node public IP>" }
+# }

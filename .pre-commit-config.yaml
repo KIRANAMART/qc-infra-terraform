@@ -1,0 +1,12 @@
+# Install once: pipx install pre-commit checkov && pre-commit install   (see README)
+repos:
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.110.0
+    hooks:
+      - id: terraform_fmt
+      - id: terraform_validate
+        args: ["--hook-config=--retry-once-with-cleanup=true", "--tf-init-args=-backend=false"]
+      - id: terraform_tflint
+        args: ["--args=--config=__GIT_WORKING_DIR__/.tflint.hcl"]
+      - id: terraform_checkov
+        args: ["--args=--config-file __GIT_WORKING_DIR__/.checkov.yaml"]

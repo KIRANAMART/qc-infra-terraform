@@ -1,27 +1,33 @@
 # qc-infra-terraform
 
-AWS infrastructure as code for KiranaMart (Terraform). Primary region Mumbai `ap-south-1`, DR/backup Hyderabad `ap-south-2`. Separate AWS accounts for prod and non-prod.
+Infrastructure as code for KiranaMart (Terraform). Build Phase 1 runs on **Oracle Cloud Always Free** (home region Mumbai `ap-mumbai-1`) + **Cloudflare free** (DNS, TLS, CDN). AWS (Mumbai `ap-south-1`, DR Hyderabad `ap-south-2`) comes for production in Build Phase 3.
 
 ## Status
-Empty repo. Structure, remote state and CI come in **KAN-32 (AWS-2)**; AWS accounts in KAN-31; OIDC roles in KAN-33; dev VPC in KAN-34.
+KAN-32 (AWS-2) added the structure, remote state and CI:
+- `modules/oci-network` (VCN, public subnet, 80/443 open, 22/6443 only from `admin_cidrs`), `modules/cloudflare-dns` (records in one zone).
+- `envs/dev`: root module. State in OCI Object Storage via the native `oci` backend (Terraform >= 1.12, lock file in the bucket); backend values from `-backend-config=backend.hcl` (git-ignored, see `backend.hcl.example`).
+- CI: PR checks "Terraform (fmt, validate, tflint)", "Checkov" (any finding fails), "Plan (dev)" (sticky PR comment with resource actions only; runs once repo variable `TF_PLAN_ENABLED=true`). `terraform-apply.yml` on merge: plan, then "Apply (dev)" waits for approval on GitHub environment `dev`.
+- Secrets/variables list and account setup: `docs/setup.md`.
 
-## Commands (planned)
+## Commands (Terraform 1.17.3, tflint 0.66.0, checkov 3.4.15)
 | Task | Command |
 |---|---|
 | Format | `terraform fmt -recursive` |
-| Validate | `terraform validate` |
-| Lint / security | `tflint`, `checkov` (or `trivy config`) |
-| Plan | `terraform plan` (CI posts the plan on the PR) |
-| **Tests** | `terraform validate` + tflint + security scan; no apply from laptops |
-
-Update this table when AWS-2 lands.
+| Validate (no cloud) | `terraform -chdir=envs/dev init -backend=false && terraform -chdir=envs/dev validate` |
+| Lint | `tflint --init && tflint --recursive --config "$PWD/.tflint.hcl"` |
+| Policy scan | `checkov --config-file .checkov.yaml` |
+| All hooks | `pre-commit run -a` (`.pre-commit-config.yaml`) |
+| Plan (local, read-only) | `cd envs/dev && terraform init -backend-config=backend.hcl && terraform plan` |
+| **Tests** | fmt + validate + tflint + checkov; plan in CI; no apply from laptops |
 
 ## Rules
 - Never run `terraform apply` from a laptop. Apply happens from CI after the PR is approved.
-- GitHub to AWS uses OIDC roles only. No long-lived access keys anywhere.
+- GitHub to AWS uses OIDC roles only. OCI (Phase 1) uses one API key of the `terraform-ci` user, kept only in GitHub secrets and rotated every 90 days.
+- Plan output in PR comments shows only resource addresses (public repo); never print attribute values.
+- Checkov findings are fixed, or skipped with `#checkov:skip=CKV_X:reason` on the resource (reason reviewed in the PR).
 - No secrets in `.tf` or `.tfvars`; use AWS Secrets Manager references.
 - Size small for Release 1 (~1,000 orders/day); keep the design ready to scale.
-- Managed services first: EKS, RDS/Aurora PostgreSQL, ElastiCache Redis, S3 + CloudFront.
+- Phase 1: Always Free only (A1 Flex k3s node, Object Storage, free networking); nothing that bills. Later on AWS, managed services first: EKS, RDS/Aurora PostgreSQL, ElastiCache Redis, S3 + CloudFront.
 
 ## How we work (all KiranaMart repos)
 - Every change starts from a Jira ticket in project **KAN** (kiranamartshop.atlassian.net).
