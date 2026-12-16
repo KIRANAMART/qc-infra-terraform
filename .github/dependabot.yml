@@ -4,3 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # KAN-32: provider version bumps (the lock file is updated in the same PR).
+  - package-ecosystem: terraform
+    directories: ["/envs/*", "/modules/*"]
+    schedule:
+      interval: weekly

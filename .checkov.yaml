@@ -1,0 +1,10 @@
+# Checkov for every PR (KAN-32). Any failed check fails the PR.
+# To accept a finding, add a "#checkov:skip=CKV_XXX:reason" comment on the resource; the reason is reviewed in the PR.
+directory:
+  - .
+framework:
+  - terraform
+compact: true
+quiet: true
+download-external-modules: false
+skip-download: true

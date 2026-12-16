@@ -1,0 +1,39 @@
+name: Terraform init (OCI backend)
+description: Install Terraform, write the OCI API key and backend config to the runner temp dir, run terraform init.
+inputs:
+  working-directory:
+    description: Terraform root, for example envs/dev
+    required: true
+  private-key:
+    description: PEM private key of the terraform-ci OCI user
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_version: 1.17.3
+        terraform_wrapper: false
+
+    - name: Write OCI key and backend config
+      shell: bash
+      env:
+        OCI_PRIVATE_KEY: ${{ inputs.private-key }}
+      run: |
+        umask 077
+        printf '%s\n' "$OCI_PRIVATE_KEY" > "$RUNNER_TEMP/oci.pem"
+        cat > "$RUNNER_TEMP/backend.hcl" <<HCL
+        bucket           = "${TF_STATE_BUCKET}"
+        namespace        = "${TF_STATE_NAMESPACE}"
+        region           = "${TF_VAR_region}"
+        auth             = "APIKey"
+        tenancy_ocid     = "${TF_VAR_tenancy_ocid}"
+        user_ocid        = "${TF_VAR_user_ocid}"
+        fingerprint      = "${TF_VAR_fingerprint}"
+        private_key_path = "${RUNNER_TEMP}/oci.pem"
+        HCL
+
+    - name: terraform init
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: terraform init -input=false -backend-config="$RUNNER_TEMP/backend.hcl"
