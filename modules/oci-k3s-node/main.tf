@@ -34,7 +34,11 @@ resource "oci_core_instance" "this" {
   freeform_tags       = var.freeform_tags
 
   # In-transit encryption between the VM and its boot volume.
+  # The API requires network_type whenever launch_options is set; A1 is paravirtualized only.
   launch_options {
+    network_type                        = "PARAVIRTUALIZED"
+    boot_volume_type                    = "PARAVIRTUALIZED"
+    remote_data_volume_type             = "PARAVIRTUALIZED"
     is_pv_encryption_in_transit_enabled = true
   }
 
