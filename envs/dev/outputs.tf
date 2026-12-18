@@ -22,3 +22,13 @@ output "dns_hostnames" {
   description = "Cloudflare hostnames (empty until the domain exists)."
   value       = try(module.dns[0].hostnames, {})
 }
+
+output "object_storage_namespace" {
+  description = "Object Storage namespace (S3 endpoint: https://<namespace>.compat.objectstorage.<region>.oraclecloud.com)."
+  value       = module.storage.namespace
+}
+
+output "bucket_names" {
+  description = "Private dev buckets (backups, media)."
+  value       = module.storage.bucket_names
+}
