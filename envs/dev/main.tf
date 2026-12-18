@@ -38,3 +38,12 @@ module "dns" {
   zone_id = var.cloudflare_zone_id
   records = var.dns_records
 }
+
+# KAN-36: private buckets for PostgreSQL backups and media (S3-compatible API).
+module "storage" {
+  source = "../../modules/oci-object-storage"
+
+  compartment_ocid = var.compartment_ocid
+  name             = local.name
+  freeform_tags    = local.tags
+}

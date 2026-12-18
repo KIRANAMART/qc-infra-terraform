@@ -1,0 +1,3 @@
+# Reviewed false positives (gitleaks fingerprint = commit:file:rule:line). Never add a real secret here; rotate it instead.
+# KAN-36: a README prose line (no secret) matched generic-api-key; the line was reworded in the next commit.
+64cc400face9570622b96814f29ffcd17e209b75:modules/oci-object-storage/README.md:generic-api-key:7

@@ -71,4 +71,5 @@ jobs:
           terraform apply -input=false -no-color -lock-timeout=2m tfplan
           { echo '### Outputs: envs/dev'
             echo "- k3s node IP: \`$(terraform output -raw k3s_public_ip)\`"
-            echo "- dev domain: \`$(terraform output -raw dev_domain)\`"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "- dev domain: \`$(terraform output -raw dev_domain)\`"
+            echo "- buckets: \`$(terraform output -json bucket_names | jq -r 'map(.) | join(", ")')\`"; } >> "$GITHUB_STEP_SUMMARY"
