@@ -21,13 +21,19 @@ variable "public_subnet_cidr" {
 }
 
 variable "admin_cidrs" {
-  description = "CIDRs allowed to reach SSH (22) and the Kubernetes API (6443). Never 0.0.0.0/0."
+  description = "CIDRs allowed to reach admin_ports (SSH). Never 0.0.0.0/0."
   type        = list(string)
 
   validation {
     condition     = length(var.admin_cidrs) > 0 && !contains(var.admin_cidrs, "0.0.0.0/0")
     error_message = "admin_cidrs must list at least one CIDR and must not contain 0.0.0.0/0."
   }
+}
+
+variable "admin_ports" {
+  description = "TCP ports open only to admin_cidrs. Default SSH only; the Kubernetes API is reached through an SSH tunnel."
+  type        = list(number)
+  default     = [22]
 }
 
 variable "freeform_tags" {

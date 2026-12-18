@@ -16,6 +16,21 @@ module "network" {
   freeform_tags    = local.tags
 }
 
+# KAN-35: the k3s dev node (Always Free Ampere A1).
+module "k3s" {
+  source = "../../modules/oci-k3s-node"
+
+  tenancy_ocid     = var.tenancy_ocid
+  compartment_ocid = var.compartment_ocid
+  subnet_id        = module.network.public_subnet_id
+  name             = "${local.name}-k3s1"
+  ocpus            = var.k3s_ocpus
+  memory_in_gbs    = var.k3s_memory_in_gbs
+  ssh_public_key   = var.ssh_public_key
+  k3s_version      = var.k3s_version
+  freeform_tags    = local.tags
+}
+
 module "dns" {
   source = "../../modules/cloudflare-dns"
   count  = var.cloudflare_zone_id == "" ? 0 : 1

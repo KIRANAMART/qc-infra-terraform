@@ -1,6 +1,7 @@
 # One VCN with one public subnet: enough for a single Always Free k3s node (Ampere A1)
 # behind Cloudflare. HTTP/HTTPS are open to the internet (Cloudflare proxies them);
-# SSH and the Kubernetes API are open only to admin_cidrs.
+# admin_ports (default only SSH) are open only to admin_cidrs. The Kubernetes API (6443)
+# is not opened: kubectl goes through an SSH tunnel (KAN-35).
 
 locals {
   dns_label = substr(replace(lower(var.name), "/[^a-z0-9]/", ""), 0, 15)
@@ -62,7 +63,7 @@ resource "oci_core_security_list" "public" {
   }
 
   dynamic "ingress_security_rules" {
-    for_each = { for pair in setproduct(var.admin_cidrs, [22, 6443]) : "${pair[0]}-${pair[1]}" => pair }
+    for_each = { for pair in setproduct(var.admin_cidrs, var.admin_ports) : "${pair[0]}-${pair[1]}" => pair }
     content {
       source    = ingress_security_rules.value[0]
       protocol  = "6"
