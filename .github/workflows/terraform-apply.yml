@@ -26,6 +26,7 @@ env:
   TF_VAR_private_key: ${{ secrets.OCI_PRIVATE_KEY }}
   TF_VAR_compartment_ocid: ${{ secrets.OCI_COMPARTMENT_OCID }}
   TF_VAR_admin_cidrs: ${{ secrets.OCI_ADMIN_CIDRS }}
+  TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
   TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
   TF_VAR_dns_records: ${{ vars.DNS_RECORDS_DEV || '{}' }}
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -68,3 +69,6 @@ jobs:
         run: |
           terraform plan -input=false -no-color -lock-timeout=2m -out=tfplan
           terraform apply -input=false -no-color -lock-timeout=2m tfplan
+          { echo '### Outputs: envs/dev'
+            echo "- k3s node IP: \`$(terraform output -raw k3s_public_ip)\`"
+            echo "- dev domain: \`$(terraform output -raw dev_domain)\`"; } >> "$GITHUB_STEP_SUMMARY"

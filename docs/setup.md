@@ -44,6 +44,7 @@ checks + plan comment on the PR, apply after merge with approval.
 | `OCI_REGION` | `ap-mumbai-1` |
 | `CLOUDFLARE_ZONE_ID` | zone id (leave unset until the domain exists) |
 | `DNS_RECORDS_DEV` | optional JSON map, e.g. `{"admin":{"name":"admin.dev","type":"A","content":"<node IP>"}}` |
+| `SSH_PUBLIC_KEY` | your SSH public key line for the k3s node (KAN-35, `docs/k3s.md`); public, not a secret |
 | `TF_PLAN_ENABLED` | `true` (turns on "Plan (dev)" and the apply workflow) |
 
 **Environment** (Settings > Environments > New environment `dev`): Required reviewers = you; Deployment branches = `main` only. This is the apply approval.

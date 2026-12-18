@@ -31,8 +31,31 @@ variable "compartment_ocid" {
 }
 
 variable "admin_cidrs" {
-  description = "Your public IP(s) as /32, allowed to SSH and reach the Kubernetes API."
+  description = "Your public IP(s) as /32, allowed to SSH to the k3s node (kubectl goes through the SSH tunnel)."
   type        = list(string)
+}
+
+variable "ssh_public_key" {
+  description = "Your SSH public key (one line). Logs in as ubuntu on the k3s node. Public, not a secret."
+  type        = string
+}
+
+variable "k3s_version" {
+  description = "k3s release for the dev node (stable channel)."
+  type        = string
+  default     = "v1.37.4+k3s1"
+}
+
+variable "k3s_ocpus" {
+  description = "OCPUs of the k3s node (Always Free: 4 in total)."
+  type        = number
+  default     = 2
+}
+
+variable "k3s_memory_in_gbs" {
+  description = "Memory of the k3s node in GB (Always Free: 24 in total)."
+  type        = number
+  default     = 12
 }
 
 variable "cloudflare_zone_id" {

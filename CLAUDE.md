@@ -4,7 +4,8 @@ Infrastructure as code for KiranaMart (Terraform). Build Phase 1 runs on **Oracl
 
 ## Status
 KAN-32 (AWS-2) added the structure, remote state and CI:
-- `modules/oci-network` (VCN, public subnet, 80/443 open, 22/6443 only from `admin_cidrs`), `modules/cloudflare-dns` (records in one zone).
+- `modules/oci-network` (VCN, public subnet, 80/443 open, SSH 22 only from `admin_cidrs`, 6443 closed), `modules/cloudflare-dns` (records in one zone).
+- KAN-35: `modules/oci-k3s-node` (Always Free A1 VM, Ubuntu 24.04 ARM, k3s by cloud-init; image/cloud-init changes ignored after create). kubectl only through an SSH tunnel; free dev domain `<ip-dashed>.sslip.io` (output `dev_domain`). Steps: `docs/k3s.md`.
 - `envs/dev`: root module. State in OCI Object Storage via the native `oci` backend (Terraform >= 1.12, lock file in the bucket); backend values from `-backend-config=backend.hcl` (git-ignored, see `backend.hcl.example`).
 - CI: PR checks "Terraform (fmt, validate, tflint)", "Checkov" (any finding fails), "Plan (dev)" (sticky PR comment with resource actions only; runs once repo variable `TF_PLAN_ENABLED=true`). `terraform-apply.yml` on merge: plan, then "Apply (dev)" waits for approval on GitHub environment `dev`.
 - Secrets/variables list and account setup: `docs/setup.md`.
