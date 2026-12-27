@@ -32,3 +32,8 @@ output "bucket_names" {
   description = "Private dev buckets (backups, media)."
   value       = module.storage.bucket_names
 }
+
+output "image_cdn_worker" {
+  description = "Image CDN: https://<this>.<account subdomain>.workers.dev (empty until the account id is set)."
+  value       = try(module.image_cdn[0].worker_name, "")
+}

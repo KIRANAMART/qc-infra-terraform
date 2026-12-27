@@ -47,3 +47,15 @@ module "storage" {
   name             = local.name
   freeform_tags    = local.tags
 }
+
+# KAN-429: Cloudflare in front of the product pictures. Needs no domain; off until the account id is set.
+module "image_cdn" {
+  source = "../../modules/image-cdn"
+  count  = var.cloudflare_account_id == "" ? 0 : 1
+
+  account_id = var.cloudflare_account_id
+  name       = "${local.name}-images"
+  region     = var.region
+  namespace  = module.storage.namespace
+  bucket     = module.storage.bucket_names["media"]
+}

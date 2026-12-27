@@ -64,6 +64,12 @@ variable "cloudflare_zone_id" {
   default     = ""
 }
 
+variable "cloudflare_account_id" {
+  description = "Cloudflare account id. Empty = no image CDN (docs/image-cdn.md)."
+  type        = string
+  default     = ""
+}
+
 variable "dns_records" {
   description = "DNS records for dev (see modules/cloudflare-dns)."
   type = map(object({

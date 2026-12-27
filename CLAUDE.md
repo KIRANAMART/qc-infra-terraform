@@ -7,6 +7,7 @@ KAN-32 (AWS-2) added the structure, remote state and CI:
 - `modules/oci-network` (VCN, public subnet, 80/443 open, SSH 22 only from `admin_cidrs`, 6443 closed), `modules/cloudflare-dns` (records in one zone).
 - KAN-35: `modules/oci-k3s-node` (Always Free A1 VM, Ubuntu 24.04 ARM, k3s by cloud-init; image/cloud-init changes ignored after create). kubectl only through an SSH tunnel; free dev domain `<ip-dashed>.sslip.io` (output `dev_domain`). Steps: `docs/k3s.md`.
 - KAN-36: `modules/oci-object-storage` (private buckets `kiranamart-dev-backups` + `kiranamart-dev-media`, S3-compatible). Storage user + Customer Secret Key are made by hand: `docs/object-storage.md`.
+- KAN-429: `modules/image-cdn` (Cloudflare Worker with cache in front of one folder of the media bucket, on `workers.dev`, off until the repo variable `CLOUDFLARE_ACCOUNT_ID` is set): `docs/image-cdn.md`.
 - `envs/dev`: root module. State in OCI Object Storage via the native `oci` backend (Terraform >= 1.12, lock file in the bucket); backend values from `-backend-config=backend.hcl` (git-ignored, see `backend.hcl.example`).
 - CI: PR checks "Terraform (fmt, validate, tflint)", "Checkov" (any finding fails), "Plan (dev)" (sticky PR comment with resource actions only; runs once repo variable `TF_PLAN_ENABLED=true`). `terraform-apply.yml` on merge: plan, then "Apply (dev)" waits for approval on GitHub environment `dev`.
 - Secrets/variables list and account setup: `docs/setup.md`.
@@ -18,6 +19,7 @@ KAN-32 (AWS-2) added the structure, remote state and CI:
 | Validate (no cloud) | `terraform -chdir=envs/dev init -backend=false && terraform -chdir=envs/dev validate` |
 | Lint | `tflint --init && tflint --recursive --config "$PWD/.tflint.hcl"` |
 | Policy scan | `checkov --config-file .checkov.yaml` |
+| Image CDN tests | `node --test modules/image-cdn/worker/worker.test.mjs` and `terraform -chdir=modules/image-cdn init -backend=false && terraform -chdir=modules/image-cdn test` |
 | All hooks | `pre-commit run -a` (`.pre-commit-config.yaml`) |
 | Plan (local, read-only) | `cd envs/dev && terraform init -backend-config=backend.hcl && terraform plan` |
 | **Tests** | fmt + validate + tflint + checkov; plan in CI; no apply from laptops |

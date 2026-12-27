@@ -21,6 +21,7 @@ checks + plan comment on the PR, apply after merge with approval.
 1. Create an account. When the domain is bought (brand not final yet): Add site > Free plan > change the registrar nameservers to Cloudflare's. Copy the **Zone ID**.
 2. My Profile > API Tokens > Create token > template "Edit zone DNS", zone = that domain. Copy the token.
    Until the domain exists, create a token with "Zone: Read" on all zones so the provider can start.
+3. For the pictures of the shop (KAN-429) the token also needs "Account > Workers Scripts > Edit": `docs/image-cdn.md`.
 
 ## 3. GitHub (repo qc-infra-terraform > Settings)
 **Secrets** (Secrets and variables > Actions > Secrets):
@@ -43,6 +44,7 @@ checks + plan comment on the PR, apply after merge with approval.
 | `TF_STATE_NAMESPACE` | Object Storage namespace |
 | `OCI_REGION` | `ap-mumbai-1` |
 | `CLOUDFLARE_ZONE_ID` | zone id (leave unset until the domain exists) |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id; switches the image CDN on (KAN-429, `docs/image-cdn.md`); not a secret |
 | `DNS_RECORDS_DEV` | optional JSON map, e.g. `{"admin":{"name":"admin.dev","type":"A","content":"<node IP>"}}` |
 | `SSH_PUBLIC_KEY` | your SSH public key line for the k3s node (KAN-35, `docs/k3s.md`); public, not a secret |
 | `TF_PLAN_ENABLED` | `true` (turns on "Plan (dev)" and the apply workflow) |

@@ -31,5 +31,5 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   "https://objectstorage.ap-mumbai-1.oraclecloud.com/n/<namespace>/b/kiranamart-dev-media/o/any.jpg"   # 404
 ```
 
-Public media delivery through Cloudflare CDN needs a domain on Cloudflare (none yet, KAN-67). Until then
-the media bucket stays private and the backend hands out short-lived signed URLs.
+The buckets stay private. Pictures of the shop reach customers through Cloudflare (KAN-429, `docs/image-cdn.md`);
+until that is switched on, and for every other file, the backend hands out short-lived signed URLs.

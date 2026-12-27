@@ -54,6 +54,11 @@ jobs:
             terraform -chdir="$dir" validate
             echo "::endgroup::"
           done
+      # KAN-429: the image CDN has code. Both tests run without cloud access.
+      - name: Test the image CDN
+        run: |
+          node --test modules/image-cdn/worker/worker.test.mjs
+          terraform -chdir=modules/image-cdn test
       - name: tflint
         run: |
           tflint --init --config "$PWD/.tflint.hcl"
@@ -104,6 +109,7 @@ jobs:
       TF_VAR_admin_cidrs: ${{ secrets.OCI_ADMIN_CIDRS }}
       TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
       TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+      TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       TF_VAR_dns_records: ${{ vars.DNS_RECORDS_DEV || '{}' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
